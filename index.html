@@ -168,8 +168,8 @@ h1,h2,h3,p{margin:0}
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
-.bottom-nav-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:var(--nav-h)}
-.nav-btn{background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:650;color:var(--muted);min-height:52px}
+.bottom-nav-inner{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:var(--nav-h)}
+.nav-btn{background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:650;color:var(--muted);min-height:52px}
 .nav-btn svg{width:24px;height:24px}
 .nav-btn[aria-current="page"]{color:var(--accent)}
 .fab{
@@ -275,6 +275,17 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
       </div>
     </div>
 
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin-top:0"><h2>Patrimonio</h2>
+      <button type="button" class="link-btn" data-goto="inversion">Inversión</button></div>
+      <div class="stat-row">
+        <div class="stat"><p class="k">En cuenta</p><p class="v" id="pat-account">0 €</p></div>
+        <div class="stat"><p class="k">Invertido</p><p class="v" id="pat-invested">0 €</p></div>
+        <div class="stat"><p class="k">Total</p><p class="v" id="pat-total">0 €</p></div>
+      </div>
+      <p class="note" id="pat-note"></p>
+    </div>
+
     <div class="month-bar">
       <h2 id="month-title">Este mes</h2>
       <div class="month-nav">
@@ -332,6 +343,26 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
     <div id="movs-list"></div>
   </section>
 
+  <!-- INVERSIÓN -->
+  <section class="view" id="view-inversion" aria-label="Inversión">
+    <div class="card balance-card">
+      <p class="balance-label">Valor de tu inversión</p>
+      <p class="balance-amount" id="inv-total-value">0,00 €</p>
+      <p class="balance-sub" id="inv-total-sub">Añade tu primera posición, por ejemplo el S&amp;P 500.</p>
+    </div>
+    <div class="stat-row" style="margin-top:12px">
+      <div class="stat"><p class="k">Aportado</p><p class="v" id="inv-contributed">0 €</p></div>
+      <div class="stat"><p class="k">Ganancia</p><p class="v" id="inv-gain">0 €</p></div>
+      <div class="stat"><p class="k">Rentabilidad</p><p class="v" id="inv-return">0%</p></div>
+    </div>
+    <div class="section-head">
+      <h2>Tus posiciones</h2>
+      <button type="button" class="link-btn" id="add-inv-btn">+ Añadir</button>
+    </div>
+    <div id="inv-list"></div>
+    <p class="note">Apunta cuánto has aportado y cuánto vale ahora cada posición. Cuando hagas una aportación usa «Aportar» y cuando consultes tu bróker actualiza el valor con «Actualizar valor»: la ganancia y la rentabilidad se calculan solas.</p>
+  </section>
+
   <!-- SUSCRIPCIONES -->
   <section class="view" id="view-suscripciones" aria-label="Suscripciones">
     <div class="stat-row">
@@ -375,7 +406,7 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
         <button type="button" class="small-btn" id="export-csv-btn">CSV</button>
       </div>
       <div class="setting-row">
-        <div><p class="t">Borrar todos los datos</p><p class="d">Elimina movimientos, suscripciones y saldo inicial de este móvil.</p></div>
+        <div><p class="t">Borrar todos los datos</p><p class="d">Elimina movimientos, suscripciones, inversiones y saldo inicial de este móvil.</p></div>
         <button type="button" class="small-btn" id="wipe-btn" style="color:var(--expense)">Borrar</button>
       </div>
       <p class="note">Tus datos se guardan solo en este móvil, dentro de esta app. Haz una copia de vez en cuando por si cambias de teléfono.</p>
@@ -402,6 +433,10 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
     <button type="button" class="nav-btn" data-nav="movimientos">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
       Movimientos
+    </button>
+    <button type="button" class="nav-btn" data-nav="inversion">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+      Inversión
     </button>
     <button type="button" class="nav-btn" data-nav="suscripciones">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
@@ -483,6 +518,56 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
   </div>
 </div>
 
+<!-- Hoja: inversión -->
+<div class="sheet-backdrop" id="inv-sheet-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="inv-sheet-title">
+    <div class="grab"></div>
+    <h2 id="inv-sheet-title">Nueva inversión</h2>
+    <p class="form-error" id="inv-error"></p>
+    <div class="field">
+      <label for="inv-name">Nombre</label>
+      <input id="inv-name" placeholder="Ej.: S&amp;P 500, MSCI World, Bitcoin…" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="inv-type">Tipo</label>
+      <select id="inv-type">
+        <option>Fondo indexado</option><option>ETF</option><option>Acciones</option>
+        <option>Criptomonedas</option><option>Cuenta remunerada</option><option>Otros</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="inv-contributed-input">Dinero aportado en total (€)</label>
+      <input id="inv-contributed-input" class="amount-input" inputmode="decimal" placeholder="0,00" autocomplete="off" />
+    </div>
+    <div class="field">
+      <label for="inv-value-input">Valor actual (€)</label>
+      <input id="inv-value-input" class="amount-input" inputmode="decimal" placeholder="0,00" autocomplete="off" />
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="inv-save">Guardar</button>
+      <button type="button" class="btn-danger" id="inv-delete" style="display:none">Eliminar inversión</button>
+      <button type="button" class="btn-ghost" data-close-sheet>Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hoja: acción sobre inversión -->
+<div class="sheet-backdrop" id="inv-action-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="inv-action-title">
+    <div class="grab"></div>
+    <h2 id="inv-action-title">Aportar</h2>
+    <p class="form-error" id="inv-action-error"></p>
+    <div class="field">
+      <label for="inv-action-amount" id="inv-action-label">Importe (€)</label>
+      <input id="inv-action-amount" class="amount-input" inputmode="decimal" placeholder="0,00" autocomplete="off" />
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="inv-action-save">Guardar</button>
+      <button type="button" class="btn-ghost" data-close-sheet>Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Confirmación -->
 <div class="sheet-backdrop" id="confirm-backdrop">
   <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
@@ -535,10 +620,10 @@ var CATEGORIES = {
 var ALL_CATS = {};
 CATEGORIES.gasto.concat(CATEGORIES.ingreso).forEach(function(c){ ALL_CATS[c.name]=c.color; });
 
-var state = { movements:[], subscriptions:[], initialBalance:0 };
+var state = { movements:[], subscriptions:[], investments:[], initialBalance:0 };
 var viewMonth = null; // "YYYY-MM"
 var filterType = "all";
-var editingMovId = null, editingSubId = null;
+var editingMovId = null, editingSubId = null, editingInvId = null, invActionId = null, invActionMode = "aportar";
 var movType = "gasto", movCategory = "Comida", subCycle = "mensual";
 var confirmCallback = null;
 var toastTimer = null;
@@ -629,6 +714,19 @@ function sanitizeSubs(list){
     };
   });
 }
+function sanitizeInvestments(list){
+  if(!Array.isArray(list)) return [];
+  return list.filter(function(i){ return i && typeof i==="object" && i.name; }).map(function(i){
+    return {
+      id: safeId(i.id),
+      name: String(i.name).slice(0,80),
+      type: String(i.type||"Otros").slice(0,40),
+      contributed: Math.round(Math.max(0,+i.contributed||0)*100)/100,
+      value: Math.round(Math.max(0,+i.value||0)*100)/100,
+      updatedAt: safeDate(i.updatedAt)
+    };
+  });
+}
 /* ===== Persistencia en localStorage =====
    Al cargar/importar, los datos se sanean (sanitize*) para que un archivo
    manipulado no pueda inyectar HTML ni valores imposibles. */
@@ -640,6 +738,7 @@ function load(){
       if(data && typeof data==="object"){
         state.movements = sanitizeMovements(data.movements);
         state.subscriptions = sanitizeSubs(data.subscriptions);
+        state.investments = sanitizeInvestments(data.investments);
         state.initialBalance = +data.initialBalance || 0;
       }
     }
@@ -686,6 +785,12 @@ function totalBalance(){
 function activeSubs(){ return state.subscriptions.filter(function(s){ return s.active!==false; }); }
 function subsMonthly(){
   return activeSubs().reduce(function(acc,s){ return acc + (s.cycle==="anual" ? (+s.price||0)/12 : (+s.price||0)); },0);
+}
+function invTotals(){
+  var contributed=0, value=0;
+  state.investments.forEach(function(i){ contributed+=+i.contributed||0; value+=+i.value||0; });
+  return {contributed:contributed, value:value, gain:value-contributed,
+    ret: contributed>0 ? (value-contributed)/contributed*100 : 0};
 }
 function sortedSubs(){
   return state.subscriptions.slice().sort(function(a,b){
@@ -737,6 +842,13 @@ function renderDashboard(){
   var sb = $("stat-balance");
   sb.textContent = fmtSigned(mt.balance);
   sb.className = "v " + (mt.balance>0 ? "income" : mt.balance<0 ? "expense" : "");
+  var inv = invTotals();
+  $("pat-account").textContent = fmtEUR(bal);
+  $("pat-invested").textContent = fmtEUR(inv.value);
+  $("pat-total").textContent = fmtEUR(bal + inv.value);
+  $("pat-note").textContent = state.investments.length
+    ? "Tu inversión lleva " + fmtSigned(inv.gain) + " (" + (inv.ret>=0?"+":"") + inv.ret.toFixed(2).replace(".",",") + "%) sobre " + fmtEUR(inv.contributed) + " aportados."
+    : "Todavía no has apuntado ninguna inversión. Añade tu S&P 500 en el apartado Inversión.";
   renderChart(mt);
   renderNextSubs();
   var recent = sortedMovements().slice(0,6);
@@ -851,6 +963,35 @@ function renderSubs(){
     ? list.map(function(s){ return subRowHTML(s,false); }).join("")
     : '<div class="card empty"><strong>Todavía no hay suscripciones</strong>Pulsa «+ Añadir» y apunta la primera: nombre, precio y cuándo renueva.</div>';
 }
+function invRowHTML(i){
+  var gain = (+i.value||0) - (+i.contributed||0);
+  var ret = i.contributed>0 ? gain/i.contributed*100 : 0;
+  var cls = gain>0 ? "income" : gain<0 ? "expense" : "";
+  return '<div class="sub-card"><span class="cat-dot" style="background:#0a7a55" aria-hidden="true">↗</span>'
+    + '<div class="sub-main"><p class="sub-name">'+esc(i.name)+'</p>'
+    + '<p class="sub-meta">'+esc(i.type)+' · Aportado '+esc(fmtEUR(i.contributed))+' · Actualizado '+esc(shortDate(i.updatedAt))+'</p>'
+    + '<p class="sub-meta '+cls+'">'+esc(fmtSigned(gain))+' ('+(ret>=0?"+":"")+ret.toFixed(2).replace(".",",")+'%)</p>'
+    + '<div class="sub-actions">'
+    + '<button type="button" class="small-btn primary" data-inv-aportar="'+esc(i.id)+'">Aportar</button>'
+    + '<button type="button" class="small-btn" data-inv-valor="'+esc(i.id)+'">Actualizar valor</button>'
+    + '<button type="button" class="small-btn" data-edit-inv="'+esc(i.id)+'">Editar</button></div></div>'
+    + '<div class="sub-price"><p class="p">'+esc(fmtEUR(i.value))+'</p><p class="c">valor actual</p></div></div>';
+}
+function renderInvestments(){
+  var t = invTotals();
+  $("inv-total-value").textContent = fmtEUR(t.value);
+  $("inv-total-sub").textContent = state.investments.length
+    ? "Llevas " + fmtSigned(t.gain) + " sobre " + fmtEUR(t.contributed) + " aportados."
+    : "Añade tu primera posición, por ejemplo el S&P 500.";
+  $("inv-contributed").textContent = fmtEUR(t.contributed);
+  var g = $("inv-gain"); g.textContent = fmtSigned(t.gain);
+  g.className = "v " + (t.gain>0 ? "income" : t.gain<0 ? "expense" : "");
+  var r = $("inv-return"); r.textContent = (t.ret>=0?"+":"") + t.ret.toFixed(2).replace(".",",") + "%";
+  r.className = "v " + (t.ret>0 ? "income" : t.ret<0 ? "expense" : "");
+  $("inv-list").innerHTML = state.investments.length
+    ? state.investments.map(invRowHTML).join("")
+    : '<div class="card empty"><strong>Todavía no hay inversiones</strong>Pulsa «+ Añadir» y apunta tu S&P 500: cuánto has aportado y cuánto vale hoy.</div>';
+}
 function renderWidget(t){
   $("w-balance").textContent = fmtEUR(totalBalance());
   $("w-month-label").textContent = capFirst(new Date().toLocaleDateString("es-ES",{month:"long"}));
@@ -881,6 +1022,7 @@ function renderAll(){
   renderDashboard();
   renderMovements();
   renderSubs();
+  renderInvestments();
   var ib = $("initial-balance");
   if(document.activeElement !== ib) ib.value = state.initialBalance ? String(state.initialBalance).replace(".",",") : "";
 }
@@ -979,6 +1121,70 @@ function saveSub(){
   }
   save(); closeSheets(); renderAll();
 }
+function openInvSheet(inv){
+  editingInvId = inv ? inv.id : null;
+  showError("inv-error","");
+  $("inv-sheet-title").textContent = inv ? "Editar inversión" : "Nueva inversión";
+  $("inv-name").value = inv ? inv.name : "";
+  $("inv-type").value = inv ? inv.type : "Fondo indexado";
+  $("inv-contributed-input").value = inv ? String(inv.contributed).replace(".",",") : "";
+  $("inv-value-input").value = inv ? String(inv.value).replace(".",",") : "";
+  $("inv-delete").style.display = inv ? "" : "none";
+  openSheet("inv-sheet-backdrop");
+  setTimeout(function(){ $("inv-name").focus(); }, 60);
+}
+function saveInv(){
+  var name = $("inv-name").value.trim();
+  var contributed = parseAmount($("inv-contributed-input").value);
+  var value = parseAmount($("inv-value-input").value);
+  if(!name){ showError("inv-error","Escribe el nombre, por ejemplo S&P 500."); $("inv-name").focus(); return; }
+  if(isNaN(contributed) || contributed<0){ showError("inv-error","Escribe cuánto has aportado en total."); $("inv-contributed-input").focus(); return; }
+  if(isNaN(value)) value = contributed;
+  if(value<0){ showError("inv-error","El valor actual no puede ser negativo."); return; }
+  var data = {name:name, type:$("inv-type").value,
+    contributed:Math.round(contributed*100)/100, value:Math.round(value*100)/100, updatedAt:todayStr()};
+  if(editingInvId){
+    state.investments = state.investments.map(function(i){
+      return i.id===editingInvId ? Object.assign({id:i.id}, data) : i;
+    });
+    toast("Inversión actualizada");
+  }else{
+    state.investments.push(Object.assign({id:uid()}, data));
+    toast("Inversión añadida: " + name);
+  }
+  save(); closeSheets(); renderAll();
+}
+function openInvAction(id, mode){
+  var inv = state.investments.filter(function(x){ return x.id===id; })[0];
+  if(!inv) return;
+  invActionId = id; invActionMode = mode;
+  showError("inv-action-error","");
+  $("inv-action-title").textContent = (mode==="aportar" ? "Aportar a " : "Valor actual de ") + inv.name;
+  $("inv-action-label").textContent = mode==="aportar" ? "Importe de la aportación (€)" : "Valor actual total (€)";
+  $("inv-action-amount").value = mode==="valor" ? String(inv.value).replace(".",",") : "";
+  openSheet("inv-action-backdrop");
+  setTimeout(function(){ $("inv-action-amount").focus(); }, 60);
+}
+function saveInvAction(){
+  var amount = parseAmount($("inv-action-amount").value);
+  if(isNaN(amount) || amount<0 || (invActionMode==="aportar" && amount<=0)){
+    showError("inv-action-error","Escribe un importe válido, por ejemplo 100."); return;
+  }
+  amount = Math.round(amount*100)/100;
+  state.investments = state.investments.map(function(i){
+    if(i.id!==invActionId) return i;
+    if(invActionMode==="aportar"){
+      i.contributed = Math.round(((+i.contributed||0)+amount)*100)/100;
+      i.value = Math.round(((+i.value||0)+amount)*100)/100;
+    }else{
+      i.value = amount;
+    }
+    i.updatedAt = todayStr();
+    return i;
+  });
+  save(); closeSheets(); renderAll();
+  toast(invActionMode==="aportar" ? "Aportación registrada: " + fmtEUR(amount) : "Valor actualizado: " + fmtEUR(amount));
+}
 function confirmAction(title, text, yesLabel, cb){
   $("confirm-title").textContent = title;
   $("confirm-text").textContent = text;
@@ -999,7 +1205,7 @@ function gotoView(name){
   document.querySelectorAll("[data-nav]").forEach(function(b){
     if(b.getAttribute("data-nav")===name) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
   });
-  var titles = {inicio:"Hola, Manuel", movimientos:"Movimientos", suscripciones:"Suscripciones", ajustes:"Ajustes"};
+  var titles = {inicio:"Hola, Manuel", movimientos:"Movimientos", inversion:"Inversión", suscripciones:"Suscripciones", ajustes:"Ajustes"};
   $("page-title").textContent = titles[name] || "Control de gastos";
   $("fab").style.display = name==="ajustes" ? "none" : "";
   window.scrollTo({top:0});
@@ -1022,8 +1228,9 @@ function init(){
   $("quick-expense").addEventListener("click", function(){ openMovSheet("gasto"); });
   $("quick-income").addEventListener("click", function(){ openMovSheet("ingreso"); });
   $("fab").addEventListener("click", function(){
-    var onSubs = $("view-suscripciones").classList.contains("active");
-    if(onSubs) openSubSheet(); else openMovSheet("gasto");
+    if($("view-suscripciones").classList.contains("active")) openSubSheet();
+    else if($("view-inversion").classList.contains("active")) openInvSheet();
+    else openMovSheet("gasto");
   });
   $("month-prev").addEventListener("click", function(){ viewMonth = shiftMonth(viewMonth,-1); renderDashboard(); });
   $("month-next").addEventListener("click", function(){
@@ -1042,6 +1249,7 @@ function init(){
   $("filter-month").addEventListener("change", renderMovements);
   $("filter-category").addEventListener("change", renderMovements);
   $("add-sub-btn").addEventListener("click", function(){ openSubSheet(); });
+  $("add-inv-btn").addEventListener("click", function(){ openInvSheet(); });
 
   document.addEventListener("click", function(ev){
     var editMov = ev.target.closest("[data-edit-mov]");
@@ -1071,6 +1279,16 @@ function init(){
       }
       return;
     }
+    var editInv = ev.target.closest("[data-edit-inv]");
+    if(editInv){
+      var inv = state.investments.filter(function(x){ return x.id===editInv.getAttribute("data-edit-inv"); })[0];
+      if(inv) openInvSheet(inv);
+      return;
+    }
+    var apInv = ev.target.closest("[data-inv-aportar]");
+    if(apInv){ openInvAction(apInv.getAttribute("data-inv-aportar"), "aportar"); return; }
+    var valInv = ev.target.closest("[data-inv-valor]");
+    if(valInv){ openInvAction(valInv.getAttribute("data-inv-valor"), "valor"); return; }
     var catBtn = ev.target.closest("[data-cat]");
     if(catBtn){ movCategory = catBtn.getAttribute("data-cat"); renderCategoryOptions(); }
   });
@@ -1097,6 +1315,16 @@ function init(){
       save(); renderAll(); toast("Suscripción eliminada");
     });
   });
+  $("inv-save").addEventListener("click", saveInv);
+  $("inv-action-save").addEventListener("click", saveInvAction);
+  $("inv-delete").addEventListener("click", function(){
+    var id = editingInvId;
+    closeSheets();
+    confirmAction("Eliminar inversión", "Se quitará de tu lista y de tu patrimonio. Tus movimientos no se tocan.", "Sí, eliminar", function(){
+      state.investments = state.investments.filter(function(i){ return i.id!==id; });
+      save(); renderAll(); toast("Inversión eliminada");
+    });
+  });
   document.querySelectorAll("[data-close-sheet]").forEach(function(b){
     b.addEventListener("click", closeSheets);
   });
@@ -1117,7 +1345,7 @@ function init(){
   });
   $("export-btn").addEventListener("click", function(){
     var payload = {app:"control-de-gastos", version:1, exportedAt:new Date().toISOString(),
-      initialBalance:state.initialBalance, movements:state.movements, subscriptions:state.subscriptions};
+      initialBalance:state.initialBalance, movements:state.movements, subscriptions:state.subscriptions, investments:state.investments};
     download("copia-control-de-gastos-" + todayStr() + ".json", JSON.stringify(payload,null,2), "application/json");
     toast("Copia descargada");
   });
@@ -1144,10 +1372,11 @@ function init(){
         var data = JSON.parse(String(reader.result||""));
         if(!data || !Array.isArray(data.movements) || !Array.isArray(data.subscriptions)) throw new Error("formato");
         confirmAction("Importar copia",
-          "Se importarán " + data.movements.length + " movimientos y " + data.subscriptions.length + " suscripciones, sustituyendo los datos actuales de este móvil.",
+          "Se importarán " + data.movements.length + " movimientos, " + data.subscriptions.length + " suscripciones y " + (Array.isArray(data.investments)?data.investments.length:0) + " inversiones, sustituyendo los datos actuales de este móvil.",
           "Sí, importar", function(){
             state.movements = sanitizeMovements(data.movements);
             state.subscriptions = sanitizeSubs(data.subscriptions);
+            state.investments = sanitizeInvestments(data.investments);
             state.initialBalance = +data.initialBalance || 0;
             state.subscriptions.forEach(function(s){ if(s.active!==false && s.renewal) s.renewal = advanceRenewal(s.renewal, s.cycle); });
             viewMonth = currentMonth();
@@ -1159,9 +1388,9 @@ function init(){
   });
   $("wipe-btn").addEventListener("click", function(){
     confirmAction("Borrar todos los datos",
-      "Se eliminarán todos tus movimientos, suscripciones y el saldo inicial de este móvil. Si no tienes una copia exportada, no se podrán recuperar.",
+      "Se eliminarán todos tus movimientos, suscripciones, inversiones y el saldo inicial de este móvil. Si no tienes una copia exportada, no se podrán recuperar.",
       "Sí, borrar todo", function(){
-        state = {movements:[], subscriptions:[], initialBalance:0};
+        state = {movements:[], subscriptions:[], investments:[], initialBalance:0};
         viewMonth = currentMonth();
         save(); renderAll(); toast("Datos borrados");
       });
