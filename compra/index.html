@@ -1,0 +1,109 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Compra</title><meta name="theme-color" content="#0e1512">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compra"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230e5037'/%3E%3Ctext x='256' y='350' font-size='260' text-anchor='middle'%3E🛒%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#0e1512;--surface:#17211c;--surface2:#1f2c25;--ink:#eef5f0;--muted:#9db3a7;--line:#26362d;--accent:#2fbf8f;--accent-soft:#14352a;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:20px 16px 110px}
+main{max-width:640px;margin:0 auto}h1{font-size:28px;margin:8px 0 4px}h2{font-size:18px}.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.grow{flex:1;min-width:0}.meta{color:var(--muted);font-size:13px;margin-top:2px}.amt{font-weight:800;white-space:nowrap}
+input,select{width:100%;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);padding:0 14px;font-size:16px;margin-bottom:10px}
+button{font:inherit;cursor:pointer}.primary{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--accent);color:#06251a;font-weight:800;font-size:16px}
+.small{min-height:40px;padding:0 13px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:650}
+.small.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.check{width:30px;height:30px;border-radius:99px;border:2px solid var(--muted);background:none;flex:0 0 auto;color:#06251a;font-weight:900}
+.check.done{background:var(--accent);border-color:var(--accent)}
+.done-name{text-decoration:line-through;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;line-height:1.5}
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 12px}
+.stat .k{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted)}.stat .v{font-size:20px;font-weight:800;margin-top:4px}
+.progress{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent)}
+label{font-size:13px;font-weight:700;color:var(--muted);display:block;margin:8px 0 6px}
+</style></head><body><main>
+<h1>🛒 Compra inteligente</h1><p class="sub">Tu lista aprende de lo que compras cada semana.</p>
+<div class="card"><h2 style="margin-top:0">Añadir producto</h2>
+<input id="name" placeholder="Ej.: leche, huevos, pollo…" autocomplete="off">
+<div style="display:flex;gap:10px"><input id="qty" placeholder="Cantidad (ej.: 2, 1 kg)" autocomplete="off" style="flex:1">
+<select id="cat" style="flex:1"><option>Alimentación</option><option>Bebidas</option><option>Limpieza</option><option>Higiene</option><option>Otros</option></select></div>
+<button class="primary" id="add">Añadir a la lista</button></div>
+<div class="card"><h2 style="margin-top:0">💡 Te puede faltar</h2><div id="suggestions"></div>
+<p class="meta">Sugerencias según tus productos habituales que llevas días sin comprar.</p></div>
+<div class="card"><h2 style="margin-top:0">Tu lista <span class="meta" id="count"></span></h2><div id="list"></div>
+<button class="small" id="clear-done" style="margin-top:12px">Limpiar comprados</button></div>
+<div class="card"><h2 style="margin-top:0">Tus habituales</h2><div id="frequent"></div></div>
+</main>
+<script>
+var KEY="compra-inteligente-v1";
+var state={items:[],history:{}};
+try{var d=JSON.parse(localStorage.getItem(KEY));if(d)state=d;}catch(e){}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function today(){return new Date().toISOString().slice(0,10);}
+function daysSince(date){return Math.round((new Date(today())-new Date(date))/86400000);}
+function addItem(name,qty,cat){
+  name=name.trim(); if(!name)return;
+  var key=name.toLowerCase();
+  if(state.items.some(function(i){return i.name.toLowerCase()===key&&!i.done;}))return;
+  state.items.push({id:Date.now()+Math.random(),name:name,qty:qty||"",cat:cat||"Alimentación",done:false});
+  save();render();
+}
+function render(){
+  var pending=state.items.filter(function(i){return !i.done;}).length;
+  document.getElementById("count").textContent=pending?"· "+pending+" por comprar":"";
+  var cats={};
+  state.items.forEach(function(i){(cats[i.cat]=cats[i.cat]||[]).push(i);});
+  var html="";
+  Object.keys(cats).forEach(function(cat){
+    html+='<p class="meta" style="font-weight:800;text-transform:uppercase;margin-top:14px">'+esc(cat)+'</p>';
+    cats[cat].forEach(function(i){
+      html+='<div class="row"><button class="check'+(i.done?" done":"")+'" data-toggle="'+i.id+'" aria-label="Marcar comprado">'+(i.done?"✓":"")+'</button>'
+        +'<div class="grow"><div class="'+(i.done?"done-name":"")+'" style="font-weight:650">'+esc(i.name)+'</div>'
+        +(i.qty?'<div class="meta">'+esc(i.qty)+'</div>':"")+'</div>'
+        +'<button class="small" data-del="'+i.id+'">Quitar</button></div>';
+    });
+  });
+  document.getElementById("list").innerHTML=html||'<div class="empty">Lista vacía. Añade tu primer producto arriba.</div>';
+  var inList={};state.items.forEach(function(i){if(!i.done)inList[i.name.toLowerCase()]=1;});
+  var sugg=Object.keys(state.history).map(function(k){return state.history[k];})
+    .filter(function(h){return h.count>=2&&daysSince(h.last)>=5&&!inList[h.name.toLowerCase()];})
+    .sort(function(a,b){return daysSince(b.last)-daysSince(a.last);}).slice(0,8);
+  document.getElementById("suggestions").innerHTML=sugg.length?sugg.map(function(h){
+    return '<div class="row"><div class="grow"><div style="font-weight:650">'+esc(h.name)+'</div>'
+      +'<div class="meta">Lo compras a menudo · última vez hace '+daysSince(h.last)+' días</div></div>'
+      +'<button class="small on" data-sugg="'+esc(h.name)+'">+ Añadir</button></div>';
+  }).join(""):'<div class="empty">Aún estoy aprendiendo. Marca productos como comprados y te sugeriré los habituales.</div>';
+  var freq=Object.keys(state.history).map(function(k){return state.history[k];})
+    .sort(function(a,b){return b.count-a.count;}).slice(0,10);
+  document.getElementById("frequent").innerHTML=freq.length?freq.map(function(h){
+    return '<div class="row"><div class="grow" style="font-weight:650">'+esc(h.name)+'</div>'
+      +'<span class="meta">comprado '+h.count+(h.count===1?" vez":" veces")+'</span>'
+      +'<button class="small" data-sugg="'+esc(h.name)+'">+ Lista</button></div>';
+  }).join(""):'<div class="empty">Tus productos más comprados aparecerán aquí.</div>';
+}
+document.getElementById("add").onclick=function(){
+  addItem(document.getElementById("name").value,document.getElementById("qty").value,document.getElementById("cat").value);
+  document.getElementById("name").value="";document.getElementById("qty").value="";
+};
+document.getElementById("name").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("add").click();});
+document.getElementById("clear-done").onclick=function(){state.items=state.items.filter(function(i){return !i.done;});save();render();};
+document.addEventListener("click",function(ev){
+  var t=ev.target.closest("[data-toggle]"),d=ev.target.closest("[data-del]"),s=ev.target.closest("[data-sugg]");
+  if(t){var id=+t.getAttribute("data-toggle");
+    state.items.forEach(function(i){if(i.id===id){i.done=!i.done;
+      if(i.done){var k=i.name.toLowerCase();var h=state.history[k]||{name:i.name,count:0,last:today()};
+        h.count++;h.last=today();h.name=i.name;state.history[k]=h;}}});
+    save();render();}
+  if(d){var id2=+d.getAttribute("data-del");state.items=state.items.filter(function(i){return i.id!==id2;});save();render();}
+  if(s){addItem(s.getAttribute("data-sugg"),"","Alimentación");}
+});
+render();
+</script>
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+</body></html>

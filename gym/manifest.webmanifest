@@ -1,0 +1,20 @@
+{
+  "name": "Registro del gym",
+  "short_name": "Gym",
+  "description": "Registra tus pesos del gimnasio y sigue tu evolución.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1512",
+  "theme_color": "#0e1512",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

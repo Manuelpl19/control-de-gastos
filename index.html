@@ -145,6 +145,16 @@ h1,h2,h3,p{margin:0}
 .budget-head{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .budget-head .amt{font-weight:700;white-space:nowrap}
 .line-chart{width:100%;height:auto;display:block;margin-top:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px 0}
+.cal-day{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:4px;font-size:12px;text-align:left;position:relative}
+.cal-day.empty-day{border:0;background:none}
+.cal-day.today{outline:2px solid var(--accent)}
+.cal-day.selected{background:var(--accent-soft)}
+.cal-dots{display:flex;gap:3px;margin-top:3px;flex-wrap:wrap}
+.cal-dot{width:7px;height:7px;border-radius:99px}
+.stat-row-4{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:640px){.stat-row-4{grid-template-columns:repeat(4,1fr)}}
 .legend-amt{font-weight:700}
 .legend-pct{color:var(--muted);font-weight:500}
 .sub-card{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:10px}
@@ -286,12 +296,21 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
     <div class="card" style="margin-top:12px">
       <div class="section-head" style="margin-top:0"><h2>Patrimonio</h2>
       <button type="button" class="link-btn" data-goto="inversion">Inversión</button></div>
-      <div class="stat-row">
+      <div class="stat-row-4">
         <div class="stat"><p class="k">En cuenta</p><p class="v" id="pat-account">0 €</p></div>
+        <div class="stat"><p class="k">En metálico</p><p class="v" id="pat-cash">0 €</p></div>
         <div class="stat"><p class="k">Invertido</p><p class="v" id="pat-invested">0 €</p></div>
         <div class="stat"><p class="k">Total</p><p class="v" id="pat-total">0 €</p></div>
       </div>
       <p class="note" id="pat-note"></p><div id="pat-chart"></div>
+      <div class="section-head"><h2>Dinero en metálico</h2></div>
+      <p class="note" style="margin-top:0">El efectivo que tienes en la cartera o en casa: no está en el banco ni invertido, pero también es tu dinero y suma a tu patrimonio.</p>
+      <div class="sub-actions">
+        <button type="button" class="small-btn primary" data-cash="add">+ Añadir efectivo</button>
+        <button type="button" class="small-btn" data-cash="remove">− Quitar efectivo</button>
+        <button type="button" class="small-btn" data-cash="set">Ajustar total</button>
+      </div>
+      <div id="cash-log"></div>
     </div>
 
     <div class="month-bar">
@@ -327,6 +346,20 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
       <div class="section-head" style="margin-top:0"><h2>Presupuestos del mes</h2>
       <button type="button" class="link-btn" id="add-budget-btn">+ Añadir</button></div>
       <div id="budgets-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin-top:0"><h2>Calendario financiero</h2>
+        <div class="month-nav">
+          <button type="button" class="icon-btn" id="cal-prev" aria-label="Mes anterior">‹</button>
+          <button type="button" class="icon-btn" id="cal-next" aria-label="Mes siguiente">›</button>
+        </div></div>
+      <p class="note" style="margin-top:0" id="cal-title"></p>
+      <div id="cal-area"></div>
+      <div id="cal-detail"></div>
+      <p class="note"><span class="cal-dot" style="display:inline-block;background:var(--income)"></span> Ingreso ·
+      <span class="cal-dot" style="display:inline-block;background:var(--expense)"></span> Gasto ·
+      <span class="cal-dot" style="display:inline-block;background:#d97706"></span> Renovación de suscripción. Toca un día para ver el detalle.</p>
     </div>
 
     <div class="card" style="margin-top:12px">
@@ -629,6 +662,23 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
   </div>
 </div>
 
+<!-- Hoja: metálico -->
+<div class="sheet-backdrop" id="cash-sheet-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cash-sheet-title">
+    <div class="grab"></div>
+    <h2 id="cash-sheet-title">Añadir efectivo</h2>
+    <p class="form-error" id="cash-error"></p>
+    <div class="field"><label for="cash-amount" id="cash-label">Importe (€)</label>
+      <input id="cash-amount" class="amount-input" inputmode="decimal" placeholder="0,00" autocomplete="off" /></div>
+    <div class="field"><label for="cash-note">Nota (opcional)</label>
+      <input id="cash-note" placeholder="Ej.: cajero, me han pagado en mano…" autocomplete="off" /></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="cash-save">Guardar</button>
+      <button type="button" class="btn-ghost" data-close-sheet>Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Confirmación -->
 <div class="sheet-backdrop" id="confirm-backdrop">
   <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
@@ -681,10 +731,10 @@ var CATEGORIES = {
 var ALL_CATS = {};
 CATEGORIES.gasto.concat(CATEGORIES.ingreso).forEach(function(c){ ALL_CATS[c.name]=c.color; });
 
-var state = { movements:[], subscriptions:[], investments:[], budgets:{}, snapshots:[], investmentGoal:0, initialBalance:0 };
+var state = { movements:[], subscriptions:[], investments:[], budgets:{}, snapshots:[], investmentGoal:0, cash:0, cashLog:[], initialBalance:0 };
 var viewMonth = null; // "YYYY-MM"
 var filterType = "all";
-var editingMovId = null, editingSubId = null, editingInvId = null, invActionId = null, invActionMode = "aportar", editingBudgetCat = null;
+var editingMovId = null, editingSubId = null, editingInvId = null, invActionId = null, invActionMode = "aportar", editingBudgetCat = null, cashMode = "add", calMonth = null, calSelected = null;
 var movType = "gasto", movCategory = "Comida", subCycle = "mensual";
 var confirmCallback = null;
 var toastTimer = null;
@@ -820,6 +870,8 @@ function load(){
         state.budgets = sanitizeBudgets(data.budgets);
         state.snapshots = sanitizeSnapshots(data.snapshots);
         state.investmentGoal = +data.investmentGoal || 0;
+        state.cash = Math.max(0,+data.cash||0);
+        state.cashLog = Array.isArray(data.cashLog) ? data.cashLog.slice(0,100) : [];
         state.initialBalance = +data.initialBalance || 0;
       }
     }
@@ -876,7 +928,7 @@ function invTotals(){
 function recordSnapshot(){
   var inv = invTotals(), bal = totalBalance(), today = todayStr();
   var snap = {date:today, account:Math.round(bal*100)/100, invested:Math.round(inv.value*100)/100,
-    contributed:Math.round(inv.contributed*100)/100, total:Math.round((bal+inv.value)*100)/100};
+    contributed:Math.round(inv.contributed*100)/100, total:Math.round((bal+(+state.cash||0)+inv.value)*100)/100};
   var last = state.snapshots[state.snapshots.length-1];
   if(last && last.date===today){
     if(last.total===snap.total && last.invested===snap.invested) return;
@@ -939,8 +991,9 @@ function renderDashboard(){
   sb.className = "v " + (mt.balance>0 ? "income" : mt.balance<0 ? "expense" : "");
   var inv = invTotals();
   $("pat-account").textContent = fmtEUR(bal);
+  $("pat-cash").textContent = fmtEUR(state.cash||0);
   $("pat-invested").textContent = fmtEUR(inv.value);
-  $("pat-total").textContent = fmtEUR(bal + inv.value);
+  $("pat-total").textContent = fmtEUR(bal + (+state.cash||0) + inv.value);
   $("pat-note").textContent = state.investments.length
     ? "Tu inversión lleva " + fmtSigned(inv.gain) + " (" + (inv.ret>=0?"+":"") + inv.ret.toFixed(2).replace(".",",") + "%) sobre " + fmtEUR(inv.contributed) + " aportados."
     : "Todavía no has apuntado ninguna inversión. Añade tu S&P 500 en el apartado Inversión.";
@@ -1216,6 +1269,63 @@ function renderGoal(){
     + '<div class="progress"><i style="width:'+pct.toFixed(1)+'%"></i></div>'
     + '<p class="note">'+esc(msg)+'</p>';
 }
+function renderCash(){
+  var log = (state.cashLog||[]).slice(0,5);
+  $("cash-log").innerHTML = log.length
+    ? log.map(function(e){
+        return '<div class="budget-row"><div class="budget-head"><span>'+esc(e.note||"Efectivo")+' · '+esc(shortDate(e.date))+'</span>'
+          + '<span class="amt">'+esc(fmtSigned(e.amount))+'</span></div></div>';
+      }).join("")
+    : '<p class="note">Todavía no has apuntado efectivo. Pulsa «Ajustar total» y escribe cuánto tienes en metálico ahora mismo.</p>';
+}
+function renderCalendar(){
+  if(!calMonth) calMonth = currentMonth();
+  $("cal-title").textContent = monthLabel(calMonth);
+  var parts = calMonth.split("-"), year=+parts[0], month=+parts[1];
+  var first = new Date(year, month-1, 1);
+  var startDow = (first.getDay()+6)%7; // lunes=0
+  var days = new Date(year, month, 0).getDate();
+  var byDay = {};
+  state.movements.forEach(function(m){
+    if(monthOf(m.date)!==calMonth) return;
+    var d = +m.date.slice(8,10);
+    byDay[d] = byDay[d] || {inc:0, exp:0, subs:[]};
+    if(m.type==="ingreso") byDay[d].inc += +m.amount||0; else byDay[d].exp += +m.amount||0;
+  });
+  state.subscriptions.forEach(function(s){
+    if(s.active===false || monthOf(s.renewal)!==calMonth) return;
+    var d = +s.renewal.slice(8,10);
+    byDay[d] = byDay[d] || {inc:0, exp:0, subs:[]};
+    byDay[d].subs.push(s);
+  });
+  var html = '<div class="cal-grid">' + ["L","M","X","J","V","S","D"].map(function(d){
+    return '<div class="cal-dow">'+d+'</div>'; }).join("");
+  for(var i=0;i<startDow;i++) html += '<div class="cal-day empty-day"></div>';
+  for(var d=1; d<=days; d++){
+    var dateStr = calMonth+"-"+pad(d), info = byDay[d];
+    var dots = "";
+    if(info){
+      if(info.inc>0) dots += '<span class="cal-dot" style="background:var(--income)"></span>';
+      if(info.exp>0) dots += '<span class="cal-dot" style="background:var(--expense)"></span>';
+      if(info.subs.length) dots += '<span class="cal-dot" style="background:#d97706"></span>';
+    }
+    html += '<button type="button" class="cal-day'+(dateStr===todayStr()?" today":"")+(dateStr===calSelected?" selected":"")+'" data-cal-day="'+dateStr+'">'
+      + d + '<span class="cal-dots">'+dots+'</span></button>';
+  }
+  html += '</div>';
+  $("cal-area").innerHTML = html;
+  var sel = calSelected && monthOf(calSelected)===calMonth ? calSelected : null;
+  if(!sel){ $("cal-detail").innerHTML = ""; return; }
+  var movs = sortedMovements().filter(function(m){ return m.date===sel; });
+  var subs = state.subscriptions.filter(function(s){ return s.active!==false && s.renewal===sel; });
+  var detail = '<p class="day-head"><span>'+esc(dayLabel(sel))+'</span></p>';
+  if(!movs.length && !subs.length) detail += '<p class="note">Sin movimientos ni renovaciones este día.</p>';
+  subs.forEach(function(s){
+    detail += '<div class="budget-row"><div class="budget-head"><span>Renueva '+esc(s.name)+'</span><span class="amt">'+esc(fmtEUR(s.price))+'</span></div></div>';
+  });
+  if(movs.length) detail += '<div class="mov-list">' + movs.map(movHTML).join("") + '</div>';
+  $("cal-detail").innerHTML = detail;
+}
 function renderWidget(t){
   $("w-balance").textContent = fmtEUR(totalBalance());
   $("w-month-label").textContent = capFirst(new Date().toLocaleDateString("es-ES",{month:"long"}));
@@ -1252,6 +1362,8 @@ function renderAll(){
   renderYearStats();
   renderDistribution();
   renderGoal();
+  renderCash();
+  renderCalendar();
   var ib = $("initial-balance");
   if(document.activeElement !== ib) ib.value = state.initialBalance ? String(state.initialBalance).replace(".",",") : "";
 }
@@ -1448,6 +1560,35 @@ function saveGoal(){
   save(); closeSheets(); renderAll();
   toast("Objetivo: " + fmtEUR(amount) + " invertidos");
 }
+function openCashSheet(mode){
+  cashMode = mode;
+  showError("cash-error","");
+  var titles = {add:"Añadir efectivo", remove:"Quitar efectivo", set:"Ajustar total en metálico"};
+  $("cash-sheet-title").textContent = titles[mode];
+  $("cash-label").textContent = mode==="set" ? "Total en metálico ahora (€)" : "Importe (€)";
+  $("cash-amount").value = mode==="set" ? String(state.cash||0).replace(".",",") : "";
+  $("cash-note").value = "";
+  openSheet("cash-sheet-backdrop");
+  setTimeout(function(){ $("cash-amount").focus(); }, 60);
+}
+function saveCash(){
+  var amount = parseAmount($("cash-amount").value);
+  if(isNaN(amount) || amount<0 || (cashMode!=="set" && amount<=0)){
+    showError("cash-error","Escribe un importe válido, por ejemplo 50."); return;
+  }
+  amount = Math.round(amount*100)/100;
+  var before = +state.cash||0, delta;
+  if(cashMode==="add"){ state.cash = before+amount; delta = amount; }
+  else if(cashMode==="remove"){ state.cash = Math.max(0, before-amount); delta = state.cash-before; }
+  else { state.cash = amount; delta = amount-before; }
+  state.cash = Math.round(state.cash*100)/100;
+  state.cashLog = state.cashLog || [];
+  state.cashLog.unshift({date:todayStr(), amount:Math.round(delta*100)/100,
+    note:$("cash-note").value.trim() || (cashMode==="set" ? "Ajuste de total" : cashMode==="add" ? "Efectivo añadido" : "Efectivo retirado")});
+  state.cashLog = state.cashLog.slice(0,100);
+  save(); recordSnapshot(); closeSheets(); renderAll();
+  toast("En metálico: " + fmtEUR(state.cash));
+}
 function confirmAction(title, text, yesLabel, cb){
   $("confirm-title").textContent = title;
   $("confirm-text").textContent = text;
@@ -1557,6 +1698,10 @@ function init(){
     if(valInv){ openInvAction(valInv.getAttribute("data-inv-valor"), "valor"); return; }
     var editBudget = ev.target.closest("[data-edit-budget]");
     if(editBudget){ openBudgetSheet(editBudget.getAttribute("data-edit-budget")); return; }
+    var cashBtn = ev.target.closest("[data-cash]");
+    if(cashBtn){ openCashSheet(cashBtn.getAttribute("data-cash")); return; }
+    var calDay = ev.target.closest("[data-cal-day]");
+    if(calDay){ calSelected = calDay.getAttribute("data-cal-day"); renderCalendar(); return; }
     var catBtn = ev.target.closest("[data-cat]");
     if(catBtn){ movCategory = catBtn.getAttribute("data-cat"); renderCategoryOptions(); }
   });
@@ -1603,6 +1748,9 @@ function init(){
     state.investmentGoal = 0;
     save(); closeSheets(); renderAll(); toast("Objetivo eliminado");
   });
+  $("cash-save").addEventListener("click", saveCash);
+  $("cal-prev").addEventListener("click", function(){ calMonth = shiftMonth(calMonth||currentMonth(),-1); renderCalendar(); });
+  $("cal-next").addEventListener("click", function(){ calMonth = shiftMonth(calMonth||currentMonth(),1); renderCalendar(); });
   document.querySelectorAll("[data-close-sheet]").forEach(function(b){
     b.addEventListener("click", closeSheets);
   });
@@ -1623,7 +1771,7 @@ function init(){
   });
   $("export-btn").addEventListener("click", function(){
     var payload = {app:"control-de-gastos", version:1, exportedAt:new Date().toISOString(),
-      initialBalance:state.initialBalance, movements:state.movements, subscriptions:state.subscriptions, investments:state.investments, budgets:state.budgets, snapshots:state.snapshots, investmentGoal:state.investmentGoal};
+      initialBalance:state.initialBalance, movements:state.movements, subscriptions:state.subscriptions, investments:state.investments, budgets:state.budgets, snapshots:state.snapshots, investmentGoal:state.investmentGoal, cash:state.cash, cashLog:state.cashLog};
     download("copia-control-de-gastos-" + todayStr() + ".json", JSON.stringify(payload,null,2), "application/json");
     toast("Copia descargada");
   });
@@ -1658,6 +1806,8 @@ function init(){
             state.budgets = sanitizeBudgets(data.budgets);
             state.snapshots = sanitizeSnapshots(data.snapshots);
             state.investmentGoal = +data.investmentGoal || 0;
+            state.cash = Math.max(0,+data.cash||0);
+            state.cashLog = Array.isArray(data.cashLog) ? data.cashLog.slice(0,100) : [];
             state.initialBalance = +data.initialBalance || 0;
             state.subscriptions.forEach(function(s){ if(s.active!==false && s.renewal) s.renewal = advanceRenewal(s.renewal, s.cycle); });
             viewMonth = currentMonth();
@@ -1671,7 +1821,7 @@ function init(){
     confirmAction("Borrar todos los datos",
       "Se eliminarán todos tus movimientos, suscripciones, inversiones y el saldo inicial de este móvil. Si no tienes una copia exportada, no se podrán recuperar.",
       "Sí, borrar todo", function(){
-        state = {movements:[], subscriptions:[], investments:[], budgets:{}, snapshots:[], investmentGoal:0, initialBalance:0};
+        state = {movements:[], subscriptions:[], investments:[], budgets:{}, snapshots:[], investmentGoal:0, cash:0, cashLog:[], initialBalance:0};
         viewMonth = currentMonth();
         save(); renderAll(); toast("Datos borrados");
       });
