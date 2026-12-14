@@ -1,5 +1,8 @@
 # Control de gastos
 
+
+> Aplicación personal, simple y eficaz a propósito: sin servidor ni cuentas, los datos se guardan en local en mi móvil y la uso a diario para controlar gastos, suscripciones e inversión.
+
 Aplicación web instalable para controlar gastos, ingresos y suscripciones desde el móvil.
 
 - Sin dependencias ni servidor: HTML, CSS y JavaScript.
