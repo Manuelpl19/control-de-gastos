@@ -137,6 +137,14 @@ h1,h2,h3,p{margin:0}
 .swatch{width:12px;height:12px;border-radius:4px}
 .legend-bar{grid-column:2/4;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
 .legend-bar i{display:block;height:100%;border-radius:99px}
+.progress{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.progress i.warn{background:#d97706}.progress i.over{background:var(--expense)}
+.budget-row{padding:12px 0;border-bottom:1px solid var(--line)}
+.budget-row:last-child{border-bottom:0}
+.budget-head{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.budget-head .amt{font-weight:700;white-space:nowrap}
+.line-chart{width:100%;height:auto;display:block;margin-top:6px}
 .legend-amt{font-weight:700}
 .legend-pct{color:var(--muted);font-weight:500}
 .sub-card{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:10px}
@@ -283,7 +291,7 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
         <div class="stat"><p class="k">Invertido</p><p class="v" id="pat-invested">0 €</p></div>
         <div class="stat"><p class="k">Total</p><p class="v" id="pat-total">0 €</p></div>
       </div>
-      <p class="note" id="pat-note"></p>
+      <p class="note" id="pat-note"></p><div id="pat-chart"></div>
     </div>
 
     <div class="month-bar">
@@ -313,6 +321,17 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
           <div id="next-subs"></div>
         </div>
       </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin-top:0"><h2>Presupuestos del mes</h2>
+      <button type="button" class="link-btn" id="add-budget-btn">+ Añadir</button></div>
+      <div id="budgets-list"></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin-top:0"><h2 id="year-title">Tu año</h2></div>
+      <div id="year-stats"></div>
     </div>
 
     <div class="section-head">
@@ -354,6 +373,15 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
       <div class="stat"><p class="k">Aportado</p><p class="v" id="inv-contributed">0 €</p></div>
       <div class="stat"><p class="k">Ganancia</p><p class="v" id="inv-gain">0 €</p></div>
       <div class="stat"><p class="k">Rentabilidad</p><p class="v" id="inv-return">0%</p></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin-top:0"><h2>Objetivo de inversión</h2>
+      <button type="button" class="link-btn" id="edit-goal-btn">Editar</button></div>
+      <div id="goal-area"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="section-head" style="margin-top:0"><h2>Distribución de la cartera</h2></div>
+      <div id="inv-distribution"></div>
     </div>
     <div class="section-head">
       <h2>Tus posiciones</h2>
@@ -568,6 +596,39 @@ html[data-hatch-size="watch"] #widget .w-row .k,html[data-hatch-size="watch_roun
   </div>
 </div>
 
+<!-- Hoja: presupuesto -->
+<div class="sheet-backdrop" id="budget-sheet-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="budget-sheet-title">
+    <div class="grab"></div>
+    <h2 id="budget-sheet-title">Presupuesto mensual</h2>
+    <p class="form-error" id="budget-error"></p>
+    <div class="field"><label for="budget-category">Categoría</label><select id="budget-category"></select></div>
+    <div class="field"><label for="budget-amount">Límite al mes (€)</label>
+      <input id="budget-amount" class="amount-input" inputmode="decimal" placeholder="0,00" autocomplete="off" /></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="budget-save">Guardar</button>
+      <button type="button" class="btn-danger" id="budget-delete" style="display:none">Quitar presupuesto</button>
+      <button type="button" class="btn-ghost" data-close-sheet>Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hoja: objetivo -->
+<div class="sheet-backdrop" id="goal-sheet-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="goal-sheet-title">
+    <div class="grab"></div>
+    <h2 id="goal-sheet-title">Objetivo de inversión</h2>
+    <p class="form-error" id="goal-error"></p>
+    <div class="field"><label for="goal-amount">Quiero llegar a (€)</label>
+      <input id="goal-amount" class="amount-input" inputmode="decimal" placeholder="Ej.: 10000" autocomplete="off" /></div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-primary" id="goal-save">Guardar</button>
+      <button type="button" class="btn-danger" id="goal-delete" style="display:none">Quitar objetivo</button>
+      <button type="button" class="btn-ghost" data-close-sheet>Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <!-- Confirmación -->
 <div class="sheet-backdrop" id="confirm-backdrop">
   <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
@@ -620,10 +681,10 @@ var CATEGORIES = {
 var ALL_CATS = {};
 CATEGORIES.gasto.concat(CATEGORIES.ingreso).forEach(function(c){ ALL_CATS[c.name]=c.color; });
 
-var state = { movements:[], subscriptions:[], investments:[], initialBalance:0 };
+var state = { movements:[], subscriptions:[], investments:[], budgets:{}, snapshots:[], investmentGoal:0, initialBalance:0 };
 var viewMonth = null; // "YYYY-MM"
 var filterType = "all";
-var editingMovId = null, editingSubId = null, editingInvId = null, invActionId = null, invActionMode = "aportar";
+var editingMovId = null, editingSubId = null, editingInvId = null, invActionId = null, invActionMode = "aportar", editingBudgetCat = null;
 var movType = "gasto", movCategory = "Comida", subCycle = "mensual";
 var confirmCallback = null;
 var toastTimer = null;
@@ -727,6 +788,23 @@ function sanitizeInvestments(list){
     };
   });
 }
+function sanitizeBudgets(obj){
+  var out = {};
+  if(obj && typeof obj==="object"){
+    CATEGORIES.gasto.forEach(function(c){
+      var v = +obj[c.name];
+      if(v>0) out[c.name] = Math.round(v*100)/100;
+    });
+  }
+  return out;
+}
+function sanitizeSnapshots(list){
+  if(!Array.isArray(list)) return [];
+  return list.filter(function(s){ return s && typeof s==="object"; }).map(function(s){
+    return {date:safeDate(s.date), account:+s.account||0, invested:+s.invested||0,
+      contributed:+s.contributed||0, total:+s.total||0};
+  }).sort(function(a,b){ return a.date<b.date?-1:1; }).slice(-400);
+}
 /* ===== Persistencia en localStorage =====
    Al cargar/importar, los datos se sanean (sanitize*) para que un archivo
    manipulado no pueda inyectar HTML ni valores imposibles. */
@@ -739,6 +817,9 @@ function load(){
         state.movements = sanitizeMovements(data.movements);
         state.subscriptions = sanitizeSubs(data.subscriptions);
         state.investments = sanitizeInvestments(data.investments);
+        state.budgets = sanitizeBudgets(data.budgets);
+        state.snapshots = sanitizeSnapshots(data.snapshots);
+        state.investmentGoal = +data.investmentGoal || 0;
         state.initialBalance = +data.initialBalance || 0;
       }
     }
@@ -791,6 +872,20 @@ function invTotals(){
   state.investments.forEach(function(i){ contributed+=+i.contributed||0; value+=+i.value||0; });
   return {contributed:contributed, value:value, gain:value-contributed,
     ret: contributed>0 ? (value-contributed)/contributed*100 : 0};
+}
+function recordSnapshot(){
+  var inv = invTotals(), bal = totalBalance(), today = todayStr();
+  var snap = {date:today, account:Math.round(bal*100)/100, invested:Math.round(inv.value*100)/100,
+    contributed:Math.round(inv.contributed*100)/100, total:Math.round((bal+inv.value)*100)/100};
+  var last = state.snapshots[state.snapshots.length-1];
+  if(last && last.date===today){
+    if(last.total===snap.total && last.invested===snap.invested) return;
+    state.snapshots[state.snapshots.length-1] = snap;
+  }else{
+    state.snapshots.push(snap);
+  }
+  state.snapshots = state.snapshots.slice(-400);
+  save();
 }
 function sortedSubs(){
   return state.subscriptions.slice().sort(function(a,b){
@@ -992,6 +1087,135 @@ function renderInvestments(){
     ? state.investments.map(invRowHTML).join("")
     : '<div class="card empty"><strong>Todavía no hay inversiones</strong>Pulsa «+ Añadir» y apunta tu S&P 500: cuánto has aportado y cuánto vale hoy.</div>';
 }
+function renderPatChart(){
+  var snaps = state.snapshots.slice(-30);
+  if(snaps.length<2){
+    $("pat-chart").innerHTML = '<p class="note">Aquí verás la evolución de tu patrimonio. Se guarda una foto cada día que abras la app y cada vez que actualices tu inversión.</p>';
+    return;
+  }
+  var W=320,H=110,P=8;
+  var vals = snaps.map(function(s){ return s.total; });
+  var invs = snaps.map(function(s){ return s.invested; });
+  var min = Math.min.apply(null, vals.concat(invs)), max = Math.max.apply(null, vals.concat(invs));
+  if(max-min<1){ max+=0.5; min-=0.5; }
+  function pts(arr){
+    return arr.map(function(v,i){
+      var x = P + i*(W-2*P)/(arr.length-1);
+      var y = H-P - (v-min)/(max-min)*(H-2*P);
+      return x.toFixed(1)+","+y.toFixed(1);
+    }).join(" ");
+  }
+  var first = snaps[0], last = snaps[snaps.length-1];
+  var diff = last.total-first.total;
+  $("pat-chart").innerHTML =
+    '<svg class="line-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Evolución del patrimonio">'
+    + '<polyline points="'+pts(invs)+'" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="4 3"/>'
+    + '<polyline points="'+pts(vals)+'" fill="none" stroke="var(--accent)" stroke-width="2.5"/>'
+    + '</svg>'
+    + '<p class="note">Patrimonio total (verde) e inversión (naranja) desde el '+esc(shortDate(first.date))
+    + ': <strong>'+esc(fmtSigned(diff))+'</strong> hasta hoy.</p>';
+}
+function renderBudgets(){
+  var cats = Object.keys(state.budgets);
+  if(!cats.length){
+    $("budgets-list").innerHTML = '<div class="empty"><strong>Sin presupuestos</strong>Pon un límite mensual a una categoría, por ejemplo 200 € en Ocio, y controla si te pasas.</div>';
+    return;
+  }
+  var spent = {};
+  state.movements.forEach(function(m){
+    if(m.type==="gasto" && monthOf(m.date)===currentMonth()) spent[m.category]=(spent[m.category]||0)+(+m.amount||0);
+  });
+  $("budgets-list").innerHTML = cats.map(function(cat){
+    var limit = state.budgets[cat], used = spent[cat]||0;
+    var pct = limit>0 ? used/limit*100 : 0;
+    var cls = pct>=100 ? "over" : pct>=80 ? "warn" : "";
+    var msg = pct>=100 ? "Te has pasado por " + fmtEUR(used-limit)
+      : "Te quedan " + fmtEUR(limit-used) + " este mes";
+    return '<div class="budget-row"><div class="budget-head"><span>'+esc(cat)+'</span>'
+      + '<span class="amt">'+esc(fmtEUR(used))+' / '+esc(fmtEUR(limit))+'</span></div>'
+      + '<div class="progress"><i class="'+cls+'" style="width:'+Math.min(100,pct).toFixed(1)+'%"></i></div>'
+      + '<p class="note" style="margin-top:6px">'+esc(msg)+' · '+Math.round(pct)+'%</p>'
+      + '<div class="sub-actions"><button type="button" class="small-btn" data-edit-budget="'+esc(cat)+'">Editar</button></div></div>';
+  }).join("");
+}
+function renderYearStats(){
+  var year = todayStr().slice(0,4);
+  $("year-title").textContent = "Tu " + year;
+  var inc=0, exp=0, byMonth={}, byCat={};
+  state.movements.forEach(function(m){
+    if(m.date.slice(0,4)!==year) return;
+    var ym = monthOf(m.date);
+    byMonth[ym] = byMonth[ym] || {inc:0, exp:0};
+    if(m.type==="ingreso"){ inc+=+m.amount||0; byMonth[ym].inc+=+m.amount||0; }
+    else { exp+=+m.amount||0; byMonth[ym].exp+=+m.amount||0; byCat[m.category]=(byCat[m.category]||0)+(+m.amount||0); }
+  });
+  if(!inc && !exp){
+    $("year-stats").innerHTML = '<div class="empty"><strong>Aún sin datos este año</strong>Cuando apuntes movimientos verás aquí tus estadísticas.</div>';
+    return;
+  }
+  var months = Object.keys(byMonth).sort();
+  var best=null, worst=null;
+  months.forEach(function(ym){
+    var b = byMonth[ym].inc-byMonth[ym].exp;
+    if(!best || b>best.b) best={ym:ym,b:b};
+    if(!worst || b<worst.b) worst={ym:ym,b:b};
+  });
+  var topCat = Object.keys(byCat).sort(function(a,b){ return byCat[b]-byCat[a]; })[0];
+  var start = new Date(+year,0,1), days = Math.max(1, Math.round((parseDate(todayStr())-start)/86400000)+1);
+  function row(k,v){ return '<div class="budget-row"><div class="budget-head"><span>'+esc(k)+'</span><span class="amt">'+esc(v)+'</span></div></div>'; }
+  $("year-stats").innerHTML =
+    row("Ingresos del año", fmtEUR(inc))
+    + row("Gastos del año", fmtEUR(exp))
+    + row("Balance del año", fmtSigned(inc-exp))
+    + row("Gasto medio al día", fmtEUR(exp/days))
+    + (best ? row("Mejor mes", monthLabel(best.ym)+" · "+fmtSigned(best.b)) : "")
+    + (worst && worst.ym!==best.ym ? row("Peor mes", monthLabel(worst.ym)+" · "+fmtSigned(worst.b)) : "")
+    + (topCat ? row("Categoría con más gasto", topCat+" · "+fmtEUR(byCat[topCat])) : "");
+}
+var INV_COLORS = ["#0a7a55","#2563eb","#d97706","#8b5cf6","#db2777","#0891b2","#c93b3b","#64748b"];
+function renderDistribution(){
+  var t = invTotals();
+  if(!state.investments.length || t.value<=0){
+    $("inv-distribution").innerHTML = '<div class="empty"><strong>Sin posiciones todavía</strong>Cuando añadas inversiones verás aquí qué peso tiene cada una.</div>';
+    return;
+  }
+  var entries = state.investments.slice().sort(function(a,b){ return b.value-a.value; });
+  var r=60, c=2*Math.PI*r, offset=0, circles="";
+  entries.forEach(function(e,i){
+    var frac = e.value/t.value, color = INV_COLORS[i%INV_COLORS.length];
+    circles += '<circle cx="75" cy="75" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="22"'
+      + ' stroke-dasharray="'+(frac*c).toFixed(2)+' '+c.toFixed(2)+'"'
+      + ' stroke-dashoffset="'+(-offset*c).toFixed(2)+'" transform="rotate(-90 75 75)"/>';
+    offset += frac;
+  });
+  var legend = entries.map(function(e,i){
+    var pct = Math.round(e.value/t.value*100), color = INV_COLORS[i%INV_COLORS.length];
+    return '<div class="legend-row"><span class="swatch" style="background:'+color+'"></span>'
+      + '<span>'+esc(e.name)+'</span>'
+      + '<span class="legend-amt">'+esc(fmtEUR(e.value))+' <span class="legend-pct">· '+pct+'%</span></span>'
+      + '<span class="legend-bar"><i style="width:'+pct+'%;background:'+color+'"></i></span></div>';
+  }).join("");
+  $("inv-distribution").innerHTML = '<div class="chart-wrap">'
+    + '<svg class="donut" viewBox="0 0 150 150" role="img" aria-label="Distribución de la cartera">'+circles
+    + '<text x="75" y="72" text-anchor="middle" font-size="15" font-weight="750" fill="currentColor">'+esc(fmtEUR(t.value))+'</text>'
+    + '<text x="75" y="90" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.6">invertidos</text></svg>'
+    + '<div class="legend">'+legend+'</div></div>';
+}
+function renderGoal(){
+  var t = invTotals(), goal = +state.investmentGoal||0;
+  if(goal<=0){
+    $("goal-area").innerHTML = '<div class="empty"><strong>Sin objetivo</strong>Ponte una meta, por ejemplo 10.000 € invertidos, y sigue tu progreso.</div>';
+    return;
+  }
+  var pct = Math.min(100, t.value/goal*100);
+  var msg = t.value>=goal ? "¡Objetivo conseguido! 🎉"
+    : "Te faltan " + fmtEUR(goal-t.value) + " para llegar.";
+  $("goal-area").innerHTML =
+    '<div class="budget-head"><span>'+esc(fmtEUR(t.value))+' de '+esc(fmtEUR(goal))+'</span>'
+    + '<span class="amt">'+pct.toFixed(1).replace(".",",")+'%</span></div>'
+    + '<div class="progress"><i style="width:'+pct.toFixed(1)+'%"></i></div>'
+    + '<p class="note">'+esc(msg)+'</p>';
+}
 function renderWidget(t){
   $("w-balance").textContent = fmtEUR(totalBalance());
   $("w-month-label").textContent = capFirst(new Date().toLocaleDateString("es-ES",{month:"long"}));
@@ -1023,6 +1247,11 @@ function renderAll(){
   renderMovements();
   renderSubs();
   renderInvestments();
+  renderPatChart();
+  renderBudgets();
+  renderYearStats();
+  renderDistribution();
+  renderGoal();
   var ib = $("initial-balance");
   if(document.activeElement !== ib) ib.value = state.initialBalance ? String(state.initialBalance).replace(".",",") : "";
 }
@@ -1152,7 +1381,7 @@ function saveInv(){
     state.investments.push(Object.assign({id:uid()}, data));
     toast("Inversión añadida: " + name);
   }
-  save(); closeSheets(); renderAll();
+  save(); recordSnapshot(); closeSheets(); renderAll();
 }
 function openInvAction(id, mode){
   var inv = state.investments.filter(function(x){ return x.id===id; })[0];
@@ -1182,8 +1411,42 @@ function saveInvAction(){
     i.updatedAt = todayStr();
     return i;
   });
-  save(); closeSheets(); renderAll();
+  save(); recordSnapshot(); closeSheets(); renderAll();
   toast(invActionMode==="aportar" ? "Aportación registrada: " + fmtEUR(amount) : "Valor actualizado: " + fmtEUR(amount));
+}
+function openBudgetSheet(cat){
+  editingBudgetCat = cat || null;
+  showError("budget-error","");
+  $("budget-category").innerHTML = CATEGORIES.gasto.map(function(c){
+    return '<option'+(c.name===cat?" selected":"")+'>'+esc(c.name)+'</option>';
+  }).join("");
+  $("budget-amount").value = cat ? String(state.budgets[cat]).replace(".",",") : "";
+  $("budget-delete").style.display = cat ? "" : "none";
+  openSheet("budget-sheet-backdrop");
+  setTimeout(function(){ $("budget-amount").focus(); }, 60);
+}
+function saveBudget(){
+  var cat = $("budget-category").value;
+  var amount = parseAmount($("budget-amount").value);
+  if(isNaN(amount) || amount<=0){ showError("budget-error","Escribe un límite mayor que 0, por ejemplo 200."); return; }
+  if(editingBudgetCat && editingBudgetCat!==cat) delete state.budgets[editingBudgetCat];
+  state.budgets[cat] = Math.round(amount*100)/100;
+  save(); closeSheets(); renderAll();
+  toast("Presupuesto de " + cat + ": " + fmtEUR(amount) + " al mes");
+}
+function openGoalSheet(){
+  showError("goal-error","");
+  $("goal-amount").value = state.investmentGoal ? String(state.investmentGoal).replace(".",",") : "";
+  $("goal-delete").style.display = state.investmentGoal ? "" : "none";
+  openSheet("goal-sheet-backdrop");
+  setTimeout(function(){ $("goal-amount").focus(); }, 60);
+}
+function saveGoal(){
+  var amount = parseAmount($("goal-amount").value);
+  if(isNaN(amount) || amount<=0){ showError("goal-error","Escribe una cantidad mayor que 0, por ejemplo 10000."); return; }
+  state.investmentGoal = Math.round(amount*100)/100;
+  save(); closeSheets(); renderAll();
+  toast("Objetivo: " + fmtEUR(amount) + " invertidos");
 }
 function confirmAction(title, text, yesLabel, cb){
   $("confirm-title").textContent = title;
@@ -1214,6 +1477,7 @@ function gotoView(name){
 /* ===== Arranque y registro de eventos ===== */
 function init(){
   load();
+  recordSnapshot();
   viewMonth = currentMonth();
   var now = new Date();
   $("today-label").textContent = capFirst(now.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}));
@@ -1250,6 +1514,8 @@ function init(){
   $("filter-category").addEventListener("change", renderMovements);
   $("add-sub-btn").addEventListener("click", function(){ openSubSheet(); });
   $("add-inv-btn").addEventListener("click", function(){ openInvSheet(); });
+  $("add-budget-btn").addEventListener("click", function(){ openBudgetSheet(); });
+  $("edit-goal-btn").addEventListener("click", openGoalSheet);
 
   document.addEventListener("click", function(ev){
     var editMov = ev.target.closest("[data-edit-mov]");
@@ -1289,6 +1555,8 @@ function init(){
     if(apInv){ openInvAction(apInv.getAttribute("data-inv-aportar"), "aportar"); return; }
     var valInv = ev.target.closest("[data-inv-valor]");
     if(valInv){ openInvAction(valInv.getAttribute("data-inv-valor"), "valor"); return; }
+    var editBudget = ev.target.closest("[data-edit-budget]");
+    if(editBudget){ openBudgetSheet(editBudget.getAttribute("data-edit-budget")); return; }
     var catBtn = ev.target.closest("[data-cat]");
     if(catBtn){ movCategory = catBtn.getAttribute("data-cat"); renderCategoryOptions(); }
   });
@@ -1325,6 +1593,16 @@ function init(){
       save(); renderAll(); toast("Inversión eliminada");
     });
   });
+  $("budget-save").addEventListener("click", saveBudget);
+  $("budget-delete").addEventListener("click", function(){
+    if(editingBudgetCat) delete state.budgets[editingBudgetCat];
+    save(); closeSheets(); renderAll(); toast("Presupuesto eliminado");
+  });
+  $("goal-save").addEventListener("click", saveGoal);
+  $("goal-delete").addEventListener("click", function(){
+    state.investmentGoal = 0;
+    save(); closeSheets(); renderAll(); toast("Objetivo eliminado");
+  });
   document.querySelectorAll("[data-close-sheet]").forEach(function(b){
     b.addEventListener("click", closeSheets);
   });
@@ -1345,7 +1623,7 @@ function init(){
   });
   $("export-btn").addEventListener("click", function(){
     var payload = {app:"control-de-gastos", version:1, exportedAt:new Date().toISOString(),
-      initialBalance:state.initialBalance, movements:state.movements, subscriptions:state.subscriptions, investments:state.investments};
+      initialBalance:state.initialBalance, movements:state.movements, subscriptions:state.subscriptions, investments:state.investments, budgets:state.budgets, snapshots:state.snapshots, investmentGoal:state.investmentGoal};
     download("copia-control-de-gastos-" + todayStr() + ".json", JSON.stringify(payload,null,2), "application/json");
     toast("Copia descargada");
   });
@@ -1377,6 +1655,9 @@ function init(){
             state.movements = sanitizeMovements(data.movements);
             state.subscriptions = sanitizeSubs(data.subscriptions);
             state.investments = sanitizeInvestments(data.investments);
+            state.budgets = sanitizeBudgets(data.budgets);
+            state.snapshots = sanitizeSnapshots(data.snapshots);
+            state.investmentGoal = +data.investmentGoal || 0;
             state.initialBalance = +data.initialBalance || 0;
             state.subscriptions.forEach(function(s){ if(s.active!==false && s.renewal) s.renewal = advanceRenewal(s.renewal, s.cycle); });
             viewMonth = currentMonth();
@@ -1390,7 +1671,7 @@ function init(){
     confirmAction("Borrar todos los datos",
       "Se eliminarán todos tus movimientos, suscripciones, inversiones y el saldo inicial de este móvil. Si no tienes una copia exportada, no se podrán recuperar.",
       "Sí, borrar todo", function(){
-        state = {movements:[], subscriptions:[], investments:[], initialBalance:0};
+        state = {movements:[], subscriptions:[], investments:[], budgets:{}, snapshots:[], investmentGoal:0, initialBalance:0};
         viewMonth = currentMonth();
         save(); renderAll(); toast("Datos borrados");
       });
