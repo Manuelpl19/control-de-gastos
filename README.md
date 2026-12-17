@@ -1,5 +1,6 @@
 # Control de gastos
 
+🔗 **App publicada:** [https://manuelpl19.github.io/control-de-gastos/](https://manuelpl19.github.io/control-de-gastos/)
 
 > Aplicación personal, simple y eficaz a propósito: sin servidor ni cuentas, los datos se guardan en local en mi móvil y la uso a diario para controlar gastos, suscripciones e inversión.
 
